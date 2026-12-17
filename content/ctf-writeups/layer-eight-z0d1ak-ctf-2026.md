@@ -1,7 +1,6 @@
 ---
 title: "Layer Eight (z0d1ak CTF 2026)"
-source: "https://0xsec.gitbook.io/0xsec/ctf-writeups/layer-eight-z0d1ak-ctf-2026"
-author: "0xSec"
+author: "Jpieck.s"
 section: "ctf-writeups"
 ---
 # Layer Eight (z0d1ak CTF 2026)

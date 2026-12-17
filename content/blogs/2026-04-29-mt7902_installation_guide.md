@@ -1,7 +1,6 @@
 ---
 title: "MT7902: A Complete WiFi & Bluetooth Guide for Arch and Fedora"
-source: "https://0xsec.gitbook.io/0xsec/blogs/2026-04-29-mt7902_installation_guide"
-author: "0xSec"
+author: "Jpieck.s"
 section: "blogs"
 ---
 # MT7902: A Complete WiFi & Bluetooth Guide for Arch and Fedora
@@ -12,7 +11,7 @@ section: "blogs"
 
 <p align="center"><em>Figure: MT7902 Linux Patch</em></p>
 
-If you have a laptop (mine is Asus Vivobook go 15) with the MediaTek MT7902 network card, you already know the struggle for its driver support. Native support for this chip is missing from the mainline Linux kernel (*at least until Linux 7.x drops*). Out of the box, you get no WiFi and no Bluetooth in order to get your internet working either you have to go with external wifi adapter or USB tethering. But last month, we noted that Mediatek MT7902 WiFi 6E and Bluetooth 5.x chipset finally got drivers in mainline Linux, and should be part of the Linux 7.0 release. Fortunately, [hmtheyboy154](https://github.com/hmtheboy154) backported the drivers that you can compile out-of-tree drivers to get your hardware fully operational for kernel 6.6 to 6.19. This guide will walk you through compiling the drivers on Arch and Fedora, blacklisting conflicting Bluetooth modules, and setting up DKMS so your network card doesn't break every time you update your system.
+If you have a laptop (mine is Asus Vivobook go 15) with the MediaTek MT7902 network card, you already know the struggle for its driver support. Native support for this chip is missing from the mainline Linux kernel (*at least until Linux 7.x drops*). Out of the box, you get no WiFi and no Bluetooth in order to get your internet working either you have to go with external wifi adapter or USB tethering. But last month, we noted that Mediatek MT7902 WiFi 6E and Bluetooth 5.x chipset finally got drivers in mainline Linux, and should be part of the Linux 7.0 release. Fortunately, hmtheyboy154 backported the drivers that you can compile out-of-tree drivers to get your hardware fully operational for kernel 6.6 to 6.19. This guide will walk you through compiling the drivers on Arch and Fedora, blacklisting conflicting Bluetooth modules, and setting up DKMS so your network card doesn't break every time you update your system.
 
 <figure><img src="assets/gitbook/125-lspci.png" alt=""><figcaption></figcaption></figure>
 
@@ -47,7 +46,7 @@ sudo dnf install @development-tools kernel-devel-$(uname -r) kernel-headers git 
 
 ### Compiling WiFi Driver
 
-* Clone the [repo](https://github.com/hmtheboy154/mt7902) and compile the code.
+* Clone the repo and compile the code.
 
 ```bash
 git clone https://github.com/hmtheboy154/mt7902

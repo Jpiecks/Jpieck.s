@@ -1,22 +1,18 @@
 # Jpieck.s
 
-Source for <https://jpiecks.github.io/Jpieck.s/>, a static mirror of the 0xSec
-security research site, served under the Jpieck.s brand.
-
-All 17 posts and the About page are mirrored from
-<https://0xsec.gitbook.io/0xsec>. Each page keeps its original author (0xSec) and
-links back to the source post, which appears in the footer of every article.
+Source for <https://jpiecks.github.io/Jpieck.s/>, a static security research site
+with malware analysis, Windows internals, CTF writeups and blog posts.
 
 ## Layout
 
 | Path | Purpose |
 | --- | --- |
-| `content/` | mirrored markdown, one folder per section, images in `content/assets/gitbook/` |
+| `content/` | markdown, one folder per section, images in `content/assets/gitbook/` |
 | `assets/` | `site.css`, `site.js` and `branding/` (avatar, favicon, fonts, social card) |
 | `src/template.html` | page shell |
 | `build.mjs` | renders `content/` into `dist/` |
-| `fetch-content.ps1` | re-downloads every GitBook page and image |
-| `rename-images.ps1` | shortens the URL-encoded GitBook image names |
+| `fetch-content.ps1` | re-downloads every page and image into `content/` |
+| `rename-images.ps1` | shortens the URL-encoded image names |
 
 ## Build
 
@@ -35,7 +31,7 @@ python -m http.server 8099
 GitHub Actions (`.github/workflows/pages.yml`) builds `dist/` on every push to
 `main` and deploys it to Pages.
 
-## Refreshing the mirror
+## Refreshing the content
 
 ```powershell
 powershell -File .\fetch-content.ps1
@@ -56,14 +52,15 @@ to `SECTIONS` in `build.mjs` if it is a new one.
 | `ctf-writeups` | CTF |
 | `blogs` | Blogs |
 
+## Publishing rules
+
+- Outbound GitHub links are stripped at build time (`stripLinks` in `build.mjs`).
+- The old handle is rewritten to `Jpieck.s` at build time (`rebrandNames`).
+- Fenced code blocks keep their commands intact; only handles inside them are
+  renamed.
+
 ## Branding
 
 `assets/branding/` holds the avatar (`profile-512.jpg`, `profile-256.jpg`), the
 favicon set (`icon-32.png`, `icon-132.png`, `icon-180.png`), the social card
 (`og.jpg`), and Iosevka NF (`font/`, OFL 1.1) used for the wordmark and body.
-
-## Attribution
-
-Post text, images and YARA rules are the work of **0xSec**. This repository only
-provides the static build and presentation. If any page is edited here, keep the
-attribution block and the link back to the original.

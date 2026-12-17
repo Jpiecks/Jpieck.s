@@ -1,7 +1,6 @@
 // Build the Jpieck.s static site from the markdown in ./content.
 //
-// content/ holds the mirrored 0xSec GitBook pages (markdown + images), fetched
-// with fetch-content.ps1. Run: node build.mjs
+// content/ holds the site's pages (markdown + images). Run: node build.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
@@ -46,10 +45,56 @@ function escapeHtml(s) {
   return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
-// The mirrored posts are 0xSec's work. Keep the author name and link back to
-// the original page on every rendered post instead of rebranding the text.
+// The site is published under the Jpieck.s name only: remove outbound GitHub
+// links, the original contact/social lines, and any leftover old handle.
+// Fenced code blocks are left alone (they hold commands, not clickable links),
+// apart from the handle rename inside them (e.g. YARA rule author metadata).
+const LINK_HOSTS = '(?:github\\.com|gist\\.github\\.com|0xsec1?\\.github\\.io)';
+
+function rebrandNames(s) {
+  return s.replace(/0xsec1?/gi, BRAND);
+}
+
+function stripLinks(src) {
+  const parts = src.split(/(```[\s\S]*?```)/g);
+  return parts
+    .map((part, i) => {
+      if (i % 2 === 1) return rebrandNames(part);
+      let s = part;
+      // whole-line removals: contact lines and bare-link reference lines
+      s = s.replace(/^[ \t]*(?:\*[ \t]+)?(?:Github|GitHub|Twitter)[ \t]*:.*$/gm, '');
+      s = s.replace(
+        new RegExp(
+          `^[ \\t]*(?:[-*][ \\t]+)?(?:PoC[ \\t]*-[ \\t]*)?<https?:\\/\\/${LINK_HOSTS}[^>]*>[ \\t]*\\\\?[ \\t]*$`,
+          'gmi'
+        ),
+        ''
+      );
+      // markdown links -> plain label
+      s = s.replace(
+        new RegExp(`\\[([^\\]]+)\\]\\(https?:\\/\\/${LINK_HOSTS}[^)]*\\)`, 'gi'),
+        '$1'
+      );
+      // html anchors -> label text
+      s = s.replace(
+        new RegExp(
+          `<a\\s[^>]*href="https?:\\/\\/${LINK_HOSTS}[^"]*"[^>]*>([\\s\\S]*?)<\\/a>`,
+          'gi'
+        ),
+        '$1'
+      );
+      // autolinks and bare URLs in prose
+      s = s.replace(new RegExp(`<https?:\\/\\/${LINK_HOSTS}[^>]*>`, 'gi'), '');
+      s = s.replace(new RegExp(`https?:\\/\\/${LINK_HOSTS}[^\\s)<]*`, 'gi'), '');
+      // bullets that now end with a dangling " -"
+      s = s.replace(/^([ \t]*\*[ \t]+[^\n]*?)[ \t]+-[ \t]*$/gm, '$1');
+      return rebrandNames(s);
+    })
+    .join('');
+}
+
 function rebrand(src) {
-  return src;
+  return stripLinks(src);
 }
 
 // ---------- fences: shiki for code, plain pre for mermaid ----------
@@ -170,8 +215,7 @@ for (const section of SECTIONS) {
       file: `${section.dir}/${slug}.html`,
       title: (data.title || derived).trim(),
       desc: data.description || summarise(content),
-      source: data.source || '',
-      author: data.author || '0xSec',
+      author: BRAND,
       date: (name.match(/^(\d{4}-\d{2}-\d{2})/) || [])[1] || data.date || '',
       kind: slug === 'overview' ? 'overview' : 'post',
       content,
@@ -200,19 +244,12 @@ for (const post of posts) {
   const html = rewrite(md.render(convertHints(rebrand(post.content))), { deep: true });
   checkAssets(html, post.file, '../');
 
-  const attribution = post.source
-    ? `<div class="attribution">
-  <p>Written by <strong>${escapeHtml(post.author)}</strong>. Original post:
-  <a href="${post.source}" target="_blank" rel="noopener noreferrer">${escapeHtml(post.source.replace('https://', ''))}</a></p>
-</div>`
-    : '';
-
   write(
     post.file,
     page({
       title: `${post.title} | ${BRAND}`,
       desc: post.desc || post.title,
-      body: html + attribution,
+      body: html,
       root: '../',
       active: SECTIONS.find((s) => s.dir === post.section)?.nav,
       canonical: `${SITE_URL}${post.file}`,
@@ -289,19 +326,15 @@ const hero = `<div class="hero">
   </div>
 </div>`;
 
-const homeHtml = rewrite(md.render(convertHints(about)));
+const homeHtml = rewrite(md.render(convertHints(rebrand(about))));
 checkAssets(homeHtml, 'index.html');
-
-const aboutCredit = aboutData.source
-  ? `<p class="credit">About text from <a href="${aboutData.source}" target="_blank" rel="noopener noreferrer">0xSec</a>.</p>`
-  : '';
 
 write(
   'index.html',
   page({
     title: `${BRAND} — security research`,
     desc: 'Malware analysis, Windows internals and CTF writeups by Jpieck.s.',
-    body: `${hero}\n${homeHtml}\n${aboutCredit}\n<h2>Latest</h2>\n<div class="card-grid">${featured}</div>`,
+    body: `${hero}\n${homeHtml}\n<h2>Latest</h2>\n<div class="card-grid">${featured}</div>`,
   })
 );
 

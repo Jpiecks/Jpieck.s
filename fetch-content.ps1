@@ -76,13 +76,12 @@ foreach ($p in $pages) {
 
   foreach ($k in $imgMap.Keys) { $md = $md.Replace($k, $imgMap[$k]) }
 
-  # front matter: source, author, section
+  # front matter: author, section
   $title = ([regex]::Match($md, '(?m)^#\s+(.+)$')).Groups[1].Value.Trim()
   $fm = @(
     '---',
     "title: `"$($title -replace '"', '\"')`"",
-    "source: `"$base/$($p.sec)/$($p.slug)`"",
-    'author: "0xSec"',
+    'author: "Jpieck.s"',
     "section: `"$($p.sec)`"",
     '---',
     ''
