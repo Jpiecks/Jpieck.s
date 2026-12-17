@@ -1,8 +1,7 @@
-// Build the static Jpieck.s site from the markdown in ./content.
+// Build the Jpieck.s static site from the markdown in ./content.
 //
-// content/ is a copy of the writeup sources (README.md, SUMMARY.md and the
-// section folders). Sync it from the GitBook repo with sync-content.ps1, then
-// run: node build.mjs
+// content/ holds the mirrored 0xSec GitBook pages (markdown + images), fetched
+// with fetch-content.ps1. Run: node build.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
@@ -20,7 +19,7 @@ const SITE_URL = 'https://jpiecks.github.io/Jpieck.s/';
 const SECTIONS = [
   { dir: 'malware-analysis', nav: 'Malware', title: 'Malware Analysis', blurb: 'Loaders, droppers, RATs, string obfuscation, C2 and persistence. A teardown per sample.' },
   { dir: 'windows', nav: 'Windows', title: 'Windows', blurb: 'Internals, privilege escalation, COM, UAC, LOLBins.' },
-  { dir: 'ctf', nav: 'CTF', title: 'CTF Writeups', blurb: 'Challenges solved by hand, including the dead ends.' },
+  { dir: 'ctf-writeups', nav: 'CTF', title: 'CTF Writeups', blurb: 'Challenges solved by hand, including the dead ends.' },
   { dir: 'blogs', nav: 'Blogs', title: 'Blogs', blurb: 'Notes that do not fit anywhere else.' },
 ];
 
@@ -47,10 +46,10 @@ function escapeHtml(s) {
   return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
-// ---------- rebrand: the source is written under the old name ----------
-// Replace occurrences in prose only; the contact email address stays as it is.
+// The mirrored posts are 0xSec's work. Keep the author name and link back to
+// the original page on every rendered post instead of rebranding the text.
 function rebrand(src) {
-  return src.replace(/\bbpiecks\b/g, BRAND);
+  return src;
 }
 
 // ---------- fences: shiki for code, plain pre for mermaid ----------
@@ -132,6 +131,27 @@ function write(file, contents) {
   fs.writeFileSync(target, contents, 'utf8');
 }
 
+// GitBook pages have no description front matter, so take the opening
+// paragraph of the body and trim it for the card summary.
+function summarise(markdown, limit = 200) {
+  const blocks = markdown.split(/\n{2,}/);
+  for (const block of blocks) {
+    if (/^#/.test(block)) continue;
+    if (/^<figure|^<p align|^```|^\{%|^\||^-\s|^\*\s/.test(block)) continue;
+    const text = block
+      .replace(/<[^>]+>/g, '')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/[*_`>]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (text.length < 60) continue;
+    if (text.length <= limit) return text;
+    const cut = text.slice(0, limit);
+    return cut.slice(0, cut.lastIndexOf(' ')) + '…';
+  }
+  return '';
+}
+
 // ---------- collect ----------
 const posts = [];
 for (const section of SECTIONS) {
@@ -143,13 +163,16 @@ for (const section of SECTIONS) {
     const { data, content } = matter(raw);
     const slug = name.replace(/\.md$/, '');
     const titleMatch = content.match(/^#\s+(.+)$/m);
+    const derived = titleMatch ? titleMatch[1].trim() : slug;
     posts.push({
       section: section.dir,
       slug,
       file: `${section.dir}/${slug}.html`,
-      title: titleMatch ? titleMatch[1].trim() : slug,
-      desc: data.description || '',
-      date: (name.match(/^(\d{4}-\d{2}-\d{2})/) || [])[1] || '',
+      title: (data.title || derived).trim(),
+      desc: data.description || summarise(content),
+      source: data.source || '',
+      author: data.author || '0xSec',
+      date: (name.match(/^(\d{4}-\d{2}-\d{2})/) || [])[1] || data.date || '',
       kind: slug === 'overview' ? 'overview' : 'post',
       content,
     });
@@ -170,20 +193,26 @@ function copyDir(from, to) {
 
 copyDir(path.join(SRC, 'assets'), path.join(OUT, 'assets'));
 copyDir(path.join(SITE, 'assets'), path.join(OUT, 'assets'));
-// writeups may link ../detections/*.yar
-copyDir(path.join(SRC, 'detections'), path.join(OUT, 'detections'));
 
 // ---------- posts ----------
 for (const post of posts) {
   if (post.kind === 'overview') continue;
   const html = rewrite(md.render(convertHints(rebrand(post.content))), { deep: true });
   checkAssets(html, post.file, '../');
+
+  const attribution = post.source
+    ? `<div class="attribution">
+  <p>Written by <strong>${escapeHtml(post.author)}</strong>. Original post:
+  <a href="${post.source}" target="_blank" rel="noopener noreferrer">${escapeHtml(post.source.replace('https://', ''))}</a></p>
+</div>`
+    : '';
+
   write(
     post.file,
     page({
       title: `${post.title} | ${BRAND}`,
       desc: post.desc || post.title,
-      body: html,
+      body: html + attribution,
       root: '../',
       active: SECTIONS.find((s) => s.dir === post.section)?.nav,
       canonical: `${SITE_URL}${post.file}`,
@@ -207,16 +236,7 @@ for (const section of SECTIONS) {
     )
     .join('\n');
 
-  const overviewPath = path.join(SRC, section.dir, 'overview.md');
   let intro = `<p>${escapeHtml(section.blurb)}</p>`;
-  if (fs.existsSync(overviewPath)) {
-    const ov = fs.readFileSync(overviewPath, 'utf8');
-    const body = ov
-      .replace(/^#\s+.+$/m, '')
-      .replace(/##\s*Posts[\s\S]*?(?=##\s)/i, '')
-      .replace(/##\s*Posts[\s\S]*$/i, '');
-    intro = rewrite(md.render(convertHints(rebrand(body))), { prefix: section.dir });
-  }
 
   write(
     `${section.dir}/index.html`,
@@ -231,11 +251,12 @@ for (const section of SECTIONS) {
 }
 
 // ---------- home ----------
-const readme = fs.readFileSync(path.join(SRC, 'README.md'), 'utf8');
-const about = readme
+const readmeRaw = fs.readFileSync(path.join(SRC, 'README.md'), 'utf8');
+const { data: aboutData, content: aboutBody } = matter(readmeRaw);
+let about = aboutBody
   .replace(/^#\s+About Me\s*$/m, '')
-  .replace(/##\s*Posts[\s\S]*?(?=##\s*Sections)/i, '')
-  .replace(/\n{3,}/g, '\n\n');
+  .replace(/\n{3,}/g, '\n\n')
+  .trim();
 
 const avatarFile = ['profile-512.jpg', 'profile.jpg', 'profile.png', 'avatar.png']
   .map((f) => path.join(SITE, 'assets', 'branding', f))
@@ -250,7 +271,7 @@ const avatar = avatarFile ? `assets/branding/${path.basename(avatarFile)}` : 'as
 const featured = posts
   .filter((p) => p.kind === 'post')
   .sort((a, b) => (a.date < b.date ? 1 : -1))
-  .slice(0, 5)
+  .slice(0, 6)
   .map(
     (p) => `<a class="card" href="${p.file}">
       <span class="meta">${p.date || p.section}</span>
@@ -268,15 +289,19 @@ const hero = `<div class="hero">
   </div>
 </div>`;
 
-const homeHtml = rewrite(md.render(convertHints(rebrand(about))));
+const homeHtml = rewrite(md.render(convertHints(about)));
 checkAssets(homeHtml, 'index.html');
+
+const aboutCredit = aboutData.source
+  ? `<p class="credit">About text from <a href="${aboutData.source}" target="_blank" rel="noopener noreferrer">0xSec</a>.</p>`
+  : '';
 
 write(
   'index.html',
   page({
     title: `${BRAND} — security research`,
     desc: 'Malware analysis, Windows internals and CTF writeups by Jpieck.s.',
-    body: `${hero}\n${homeHtml}\n<h2>Latest</h2>\n<div class="card-grid">${featured}</div>`,
+    body: `${hero}\n${homeHtml}\n${aboutCredit}\n<h2>Latest</h2>\n<div class="card-grid">${featured}</div>`,
   })
 );
 

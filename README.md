@@ -1,65 +1,69 @@
 # Jpieck.s
 
-Source for <https://bawciarati.github.io/Jpieck.s/>, a static site of malware analysis,
-Windows internals and CTF writeups.
+Source for <https://jpiecks.github.io/Jpieck.s/>, a static mirror of the 0xSec
+security research site, served under the Jpieck.s brand.
 
-Layout mirrors the reference site: an About page, four sections (Malware Analysis,
-Windows, CTF Writeups, Blogs), and a post per writeup with a metadata table, IOC block,
-YARA rule and ATT&CK mapping.
+All 17 posts and the About page are mirrored from
+<https://0xsec.gitbook.io/0xsec>. Each page keeps its original author (0xSec) and
+links back to the source post, which appears in the footer of every article.
 
-## How it is built
+## Layout
 
-The site ships as plain HTML/CSS/JS. `build.mjs` reads the markdown in `content/` and
-writes `dist/`. GitHub Actions runs the build on every push to `main` and deploys `dist/`
-to Pages (`.github/workflows/pages.yml`).
+| Path | Purpose |
+| --- | --- |
+| `content/` | mirrored markdown, one folder per section, images in `content/assets/gitbook/` |
+| `assets/` | `site.css`, `site.js` and `branding/` (avatar, favicon, fonts, social card) |
+| `src/template.html` | page shell |
+| `build.mjs` | renders `content/` into `dist/` |
+| `fetch-content.ps1` | re-downloads every GitBook page and image |
+| `rename-images.ps1` | shortens the URL-encoded GitBook image names |
+
+## Build
 
 ```powershell
 npm install
 node build.mjs        # writes dist/
 ```
 
-Preview locally:
+Preview:
 
 ```powershell
 cd dist
 python -m http.server 8099
 ```
 
-## Adding a post
+GitHub Actions (`.github/workflows/pages.yml`) builds `dist/` on every push to
+`main` and deploys it to Pages.
 
-1. Add the markdown to `content/<section>/YYYY-MM-DD-slug.md`. Use an H1 title and a
-   `description:` front-matter line, which becomes the card summary.
-2. Copy the file into the matching section folder and reference any images from
-   `content/assets/`.
-3. `node build.mjs`, then commit `content/` and `dist/`.
+## Refreshing the mirror
 
-`sync-content.ps1` pulls the markdown and images from the original GitBook repo
-(`../sec-writeups`) into `content/`, so the GitBook space and this site can share one
-source until the GitBook version is retired.
+```powershell
+powershell -File .\fetch-content.ps1
+powershell -File .\rename-images.ps1
+node build.mjs
+```
+
+Then commit `content/` and push. If a new post is added upstream, add its
+section and slug to the `$pages` list in `fetch-content.ps1` and add the section
+to `SECTIONS` in `build.mjs` if it is a new one.
 
 ## Sections
 
-| Folder | Nav label | What goes there |
-| --- | --- | --- |
-| `malware-analysis` | Malware | Loaders, stealers, RATs, obfuscation, C2, persistence, detections |
-| `windows` | Windows | Internals, privilege escalation, COM, UAC, LOLBins |
-| `ctf` | CTF | Challenge walkthroughs including the dead ends |
-| `blogs` | Blogs | Everything else |
-
-## Writing rules
-
-The house style lives in `content/STYLE-GUIDE.md` in the original repo: write from the
-artefact, separate observed from inferred, never invent a hash or IOC, defang domains,
-and always include a limitations section. No samples in this repo, hashes and YARA rules
-only. Nothing here is a tutorial for running hostile files.
+| Folder | Nav label |
+| --- | --- |
+| `malware-analysis` | Malware |
+| `windows` | Windows |
+| `ctf-writeups` | CTF |
+| `blogs` | Blogs |
 
 ## Branding
 
-`assets/branding/` holds the avatar (`profile-*.jpg`), the favicon set (`icon-*.png`),
-and the social card (`og.jpg`). The header wordmark is set in Iosevka NF, served from
-`assets/branding/font/` under the OFL. Regenerate the derived sizes with Pillow if the
-avatar changes.
+`assets/branding/` holds the avatar (`profile-512.jpg`, `profile-256.jpg`), the
+favicon set (`icon-32.png`, `icon-132.png`, `icon-180.png`), the social card
+(`og.jpg`), and Iosevka NF (`font/`, OFL 1.1) used for the wordmark and body.
 
-## License
+## Attribution
 
-Content is written by Jpieck.s. See `content/LICENSE.md`.
+Post text, images and YARA rules are the work of **0xSec**. This repository only
+provides the static build and presentation. If any page is edited here, keep the
+attribution block and the link back to the original.

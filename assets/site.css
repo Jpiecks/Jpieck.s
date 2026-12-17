@@ -179,7 +179,14 @@ body {
 }
 
 .content ul,
-.content ol { margin: 0 0 1.15rem; padding-left: 1.5rem; }
+.content ol {
+  margin: 0 0 1.15rem;
+  padding-left: 1.5rem;
+  list-style-position: outside;
+}
+
+.content ul { list-style-type: disc; }
+.content ol { list-style-type: decimal; }
 
 .content li { margin: .35rem 0; }
 
@@ -342,6 +349,22 @@ pre.mermaid {
   border: 0;
   font-size: .8rem;
   color: var(--text-muted);
+}
+
+/* ---------- attribution ---------- */
+.attribution {
+  margin-top: 3rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  font-size: .82rem;
+  color: var(--text-faint);
+}
+
+.attribution p { margin: 0; }
+
+.credit {
+  font-size: .8rem;
+  color: var(--text-faint);
 }
 
 /* ---------- hint / callout ---------- */
