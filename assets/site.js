@@ -64,4 +64,30 @@
 
   var y = document.getElementById('year');
   if (y) y.textContent = new Date().getFullYear();
+
+  // mermaid diagrams, loaded only on pages that have one
+  var diagrams = document.querySelectorAll('pre.mermaid');
+  if (diagrams.length) {
+    var mermaidSrc = 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    import(mermaidSrc).then(function (mod) {
+      var mermaid = mod.default;
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: root.getAttribute('data-theme') === 'dark' ? 'dark' : 'default',
+        fontFamily: '"Iosevka NF", ui-monospace, monospace',
+        flowchart: { useMaxWidth: true, htmlLabels: true },
+      });
+      diagrams.forEach(function (el) {
+        var src = el.textContent;
+        var div = document.createElement('div');
+        div.className = 'mermaid';
+        div.textContent = src;
+        el.replaceWith(div);
+        mermaid.run({ nodes: [div] }).catch(function () {
+          // leave the source visible if the diagram fails to parse
+          div.className = 'mermaid mermaid-fallback';
+        });
+      });
+    }).catch(function () {});
+  }
 })();
