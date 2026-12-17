@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{DESC}}">
+  <link rel="icon" href="{{ROOT}}assets/branding/icon-32.png" type="image/png">
+  <link rel="apple-touch-icon" href="{{ROOT}}assets/branding/icon-180.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{TITLE}}">
+  <meta property="og:description" content="{{DESC}}">
+  <meta property="og:image" content="{{CANONICAL}}assets/branding/og.jpg">
+  <meta property="og:url" content="{{CANONICAL}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="{{CANONICAL}}">
+  <link rel="stylesheet" href="{{ROOT}}assets/site.css">
+</head>
+<body>
+<header class="site-header">
+  <a href="{{ROOT}}index.html" class="brand">
+    <img src="{{ROOT}}assets/branding/profile-256.jpg" alt="" class="brand-mark">
+    <span class="brand-name">Jpieck.s</span>
+  </a>
+  <nav class="site-nav">
+    <a href="{{ROOT}}index.html">About</a>
+    {{NAV}}
+  </nav>
+</header>
+<main class="content">
+{{BODY}}
+</main>
+<footer class="site-footer">
+  <p>© <span id="year"></span> Jpieck.s</p>
+</footer>
+<script src="{{ROOT}}assets/site.js"></script>
+</body>
+</html>

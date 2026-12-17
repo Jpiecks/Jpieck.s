@@ -1,0 +1,16 @@
+{
+  "name": "jpiecks-site",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Static build of the Jpieck.s security writeups site",
+  "type": "commonjs",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "gray-matter": "^4.0.3",
+    "markdown-it": "^14.1.0",
+    "markdown-it-anchor": "^9.2.0",
+    "shiki": "^3.13.0"
+  }
+}
